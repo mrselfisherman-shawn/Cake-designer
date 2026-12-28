@@ -16,3 +16,22 @@
 .placementHint{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;white-space:nowrap;background:white;border-radius:18px;padding:5px 8px 5px 14px;box-shadow:var(--shadow);font-size:13px}
 .placementHint button{padding:7px 10px;color:#187448}
 details{margin:12px 0}summary{cursor:pointer;padding:8px 0}.line{align-items:center}.line button{white-space:nowrap;padding:6px 9px}
+
+.swatches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:10px 0 18px}
+.swatches button{padding:9px 0 8px;font-size:12px;line-height:1.4;box-shadow:0 2px 8px #422d1810;position:relative}
+.swatches i{width:29px;height:29px;margin:0 auto 5px;box-shadow:inset 0 -3px 6px #4f392317,0 1px 4px #5037281c}
+.swatches button[aria-pressed=true]:after{content:'✓';position:absolute;right:5px;top:2px;color:#403932}
+.swatches.compact{grid-template-columns:repeat(6,30px);gap:2px 5px;width:fit-content;margin:6px 0 12px}
+.swatches.compact button{padding:0;display:grid;place-items:center;height:30px;box-shadow:none;background:transparent}
+.swatches.compact i{margin:0;width:22px;height:22px;box-shadow:inset 0 0 0 1px #33251a19}
+.swatches.compact button[aria-pressed=true] i{outline:1.5px solid #554d47;outline-offset:2px}
+.swatches.compact button[aria-pressed=true]:after{inset:0;display:grid;place-items:center;color:white;text-shadow:0 1px 3px #33251a,0 0 3px #33251a}
+.controls .undo{padding:8px 11px;vertical-align:middle}
+.controls .undo svg{width:21px;height:21px;display:block}
+.controls .undo:disabled{opacity:.3}
+.decor-tools{display:flex;align-items:center;gap:8px}
+.decor-tools .tabs{flex:1}
+.decor-tools>button{padding:10px 6px;font-size:13px;color:#776354;white-space:nowrap}
+.grid .ingredient{display:block;width:100%;height:auto;aspect-ratio:320/190;object-fit:contain;background:#f6f2ec;border-radius:10px;margin-bottom:7px}
+.grid button:has(.ingredient){padding:5px 5px 10px}
+.grid button:has(.ingredient)[aria-pressed=true]:after{background:white;border-radius:50%;width:20px;line-height:20px;top:10px;right:10px}

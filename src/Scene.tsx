@@ -1,7 +1,7 @@
 import {Filling,Topper} from './Ingredients'
 import {Piping} from "./Piping"
 import {Powder} from "./Powder"
-import {radiusOf,fruitScale,type Placement} from './store'
+import {radiusOf,fruitScale,shoulder as icingEdge,type Placement} from './store'
 import {Guides,type GuideProps} from './Guides'
 import {dropDuration,dropStart,impact,zoomStart} from './assembly'
 import {wholeBerry} from './blueberry'
@@ -23,7 +23,7 @@ const shadow=canvasTexture(ctx=>{
  const g=ctx.createRadialGradient(256,256,90,256,256,255)
  g.addColorStop(0,'#54433580');g.addColorStop(1,'#54433500');ctx.fillStyle=g;ctx.fillRect(0,0,512,512)
 })
-function Disk({r,h,y,color,grain=false,ripple=false,opacity=1}:{r:number,h:number,y:number,color:string,grain?:boolean,ripple?:boolean,opacity?:number}){
+export function Disk({r,h,y,color,grain=false,ripple=false,opacity=1}:{r:number,h:number,y:number,color:string,grain?:boolean,ripple?:boolean,opacity?:number}){
  const food=grain||ripple
  const geo=useMemo(()=>{
  const profile=[new T.Vector2(0,-h/2)]
@@ -134,7 +134,7 @@ function wedgeGeometry(){
  return g
 }
 const wedges=wedgeGeometry()
-function StrawberryWedges(){
+export function StrawberryWedges(){
  const ref=useRef<T.Mesh>(null!)
  effect(()=>{
   const a=gsap.fromTo(ref.current.position,{y:.165},{y:0,duration:reduced?0:.38,ease:"bounce.out"})
@@ -144,7 +144,7 @@ function StrawberryWedges(){
 }
 const layerBases=[0,.32,.57,.89,1.14]
 const spongeHeight=.32
-const wallHeight=1.445, shoulder=.08
+const wallHeight=icingEdge.height, shoulder=icingEdge.curve
 const creamTop=wallHeight+shoulder
 const toppingBase=creamTop-(creamTop-layerBases[4]-spongeHeight)/3
 
@@ -170,7 +170,7 @@ function lowestPoint(piece:T.Object3D,scale:number,berry:boolean){
  piece.children.forEach(child=>visit(child,root))
  return Number.isFinite(bottom)?bottom:0
 }
-function Ring({id,n,r,y,s,offset=0}:{id:number,n:number,r:number,y:number,s:number,offset?:number}){
+export function Ring({id,n,r,y,s,offset=0}:{id:number,n:number,r:number,y:number,s:number,offset?:number}){
  const ref=useRef<T.Group>(null!)
  effect(()=>{
   const tl=gsap.timeline()
@@ -185,12 +185,21 @@ function Ring({id,n,r,y,s,offset=0}:{id:number,n:number,r:number,y:number,s:numb
  return <group ref={ref}>{Array.from({length:n},(_,i)=>{
  const a=i/n*2*Math.PI+offset
  return <group key={i} position={[r*Math.sin(a),y,r*Math.cos(a)]} scale={s} rotation={id===32?[0,a,0]:[(id===19||id===21?Math.PI:0)+.12*Math.cos(i*17),a,Math.sin(i*31)*.22]}>
- {id>=30?<Topper id={id}/>:id===20?<mesh geometry={wholeBerry} rotation-x={.56+.48*Math.sin(i*17)} castShadow receiveShadow><meshStandardMaterial vertexColors roughness={.59}/></mesh>:<Model name={id===19||id===21?'berry':'swirl'}/>}
+ {id===21?<FruitCluster/>:id>=30?<Topper id={id}/>:id===20?<mesh geometry={wholeBerry} rotation-x={.56+.48*Math.sin(i*17)} castShadow receiveShadow><meshStandardMaterial vertexColors roughness={.59}/></mesh>:<Model name="berry"/>}
  </group>})}</group>
+}
+function FruitCluster(){
+ return <>
+  <group position={[-.51,0,.16]} scale={.58}><Model name="berry"/></group>
+  <group position={[.51,0,-.16]} scale={.56}><Model name="berry"/></group>
+  <mesh geometry={wholeBerry} position={[.14,-.27,.65]} scale={.36} rotation-x={Math.PI} castShadow>
+   <meshStandardMaterial vertexColors roughness={.59}/>
+  </mesh>
+ </>
 }
 type Props={guide?:GuideProps,open:boolean,step:number,pick:(i:number)=>void,reset:number,assembling:boolean}
 // Rounded meniscus, a shallow wave behind the advancing edge and a slow settle.
-function Jam(){
+export function Jam(){
  const ref=useRef<T.Group>(null!)
  const geo=useMemo(()=>{
   const profile=[new T.Vector2(0,-.021),new T.Vector2(1.12,-.021),new T.Vector2(1.146,-.012),new T.Vector2(1.151,.002),new T.Vector2(1.143,.018),new T.Vector2(1.122,.028)]
@@ -304,7 +313,7 @@ function Finish({editing,guide}:{editing:boolean,guide?:GuideProps}){
   const profile=Array.from({length:rows+lip+1},()=>new T.Vector2())
   const geo=new T.LatheGeometry(profile,segments)
   const {position,uv}=geo.attributes
-  const wall=wallHeight,corner=shoulder,arc=corner*Math.PI/2,top=1.17
+  const wall=wallHeight,corner=shoulder,arc=corner*Math.PI/2,top=icingEdge.radius
   const length=wall+arc+top
   const ring=Array.from({length:segments+1},(_,i)=>{
    const a=i/segments*Math.PI*2
@@ -351,7 +360,7 @@ function Finish({editing,guide}:{editing:boolean,guide?:GuideProps}){
  </mesh>
  {/* Keep GLB loading local so it cannot suspend and restart the coating. */}
  {c.decor.map(id=><Powder key={id} id={id} pattern={c.pattern} layout={JSON.stringify(c.placements)}/>)}
- {c.placements.map(p=>p.shape!==undefined?<Piping key={p.zone} zone={p.zone} shape={p.shape}/>:
+ {c.placements.map(p=>p.shape!==undefined?<Piping key={p.zone} zone={p.zone} shape={p.shape} color={colors[p.tint??13]}/>:
   <Suspense fallback={null} key={p.zone+':'+p.fruit}><FruitPlacement placement={p} size={c.size} cream={c.placements.find(q=>q.zone===p.zone&&q.shape!==undefined)?.shape}/></Suspense>)}
  {guide&&<Guides {...guide}/>}
  {c.text&&<Label value={c.text}/>}

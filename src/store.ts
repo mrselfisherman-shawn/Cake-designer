@@ -13,16 +13,44 @@ export const colors=['#efba74','#693928','#a7b969','#fff6df','#885042','#ffc3cc'
  '#ffb723','#e30962','#b4cb55','#7c1132','#332727','#b6ce66','#8c0e30','#35292b','#493431','#744027','#8b9d44','#fff']
 export const price=[0,0,0,0,6,6,12,12,5,6,0,10,0,0,0,0,10,10,12,20,20,26,0,0,0,12,10,15,18,8,20,26,12,8,6,6,4,0,0,0,12,10,10]
 export const items=groups.flat()
-export const ids=(g:number)=>groups[g].filter(Boolean).map(x=>items.indexOf(x))
+// Keep the original ingredient IDs intact for saved designs.
+export const creamFlavors=[49,50,51,4,3,5]
+for(const [id,name,color] of [
+ [49,'原味奶油','#fff9ed'],[50,'树莓奶油','#e99aa9'],[51,'抹茶奶油','#a9bd83']
+] as const){
+ items[id]=name
+ colors[id]=color
+ price[id]=id===49?0:6
+}
+export const pipingPalette=[
+ [13,'奶白','#fff9ed'],[62,'香草白','#f6e9cf'],[52,'燕麦','#e2d3bb'],[53,'奶咖','#bf9f89'],[60,'可可灰','#9f8b83'],[63,'深可可','#72574b'],
+ [64,'浅桃','#ffe5d6'],[54,'杏桃','#e5baa3'],[65,'蜜橘','#e5a47e'],[66,'珊瑚','#d57e69'],[67,'陶土','#bc6651'],[68,'砖红','#95463c'],
+ [69,'樱花粉','#f8dce3'],[70,'蜜桃粉','#ecc0c9'],[14,'灰玫瑰','#d8aeb3'],[55,'藕粉','#c7a1aa'],[71,'蔷薇','#b66e83'],[72,'莓红','#923c5c'],
+ [73,'浅丁香','#ece2f4'],[74,'薰衣草','#d9cae6'],[56,'雾紫','#b9aec8'],[75,'灰紫','#9d8ab0'],[76,'葡萄紫','#83648e'],[77,'桑葚紫','#62456c'],
+ [78,'冰蓝','#e0eef7'],[79,'晴空蓝','#c4dcef'],[57,'雾蓝','#a9bdce'],[80,'石板蓝','#859fbb'],[81,'雨蓝','#5e7d9e'],[82,'深海蓝','#38577a'],
+ [83,'薄荷白','#e3f0dd'],[84,'嫩绿','#cedeb8'],[15,'鼠尾草','#b4c3aa'],[58,'灰青','#9fbfbd'],[59,'橄榄绿','#a5aa85'],[85,'松绿','#537b68']
+] as const
+const pipingTints=new Set<number>(pipingPalette.map(([id])=>id))
+export const palette=pipingPalette.filter(([id])=>id<61).sort(([a],[b])=>a-b)
+for(const [id,name,color] of pipingPalette){
+ items[id]=name
+ colors[id]=color
+ price[id]=0
+}
+export const ids=(g:number):number[]=>g===1?creamFlavors:g===4?palette.map(([id])=>id):groups[g].filter(Boolean).map(x=>items.indexOf(x))
 export const fillings=[6,7,...ids(8)]
 export const powders=ids(10)
 export const coverage=['整体','外圈','内圈']
 export const sideZones=[17,43,44,40,45,41]
 export const topZones=[16,46,18,47,42,48]
-export const zones=[...sideZones,...topZones]
+export const edgeZone=61
+export const zones=[...sideZones,edgeZone,...topZones]
+export const creamZones=(side:boolean)=>side?[...sideZones,edgeZone]:[edgeZone,...topZones]
+export const shoulder={radius:1.17,height:1.445,curve:.08}
+export const edgeOffset=shoulder.curve/Math.sqrt(2)
 export const fruits=[19,20,30,31,32,21]
 export const fruitNames:Record<number,string>={19:'草莓',20:'蓝莓',30:'阳光玫瑰',31:'带梗车厘子',32:'半块奥利奥',21:'水果堆'}
-export const zoneName=(zone:number)=>sideZones.includes(zone)?'侧面第 '+(sideZones.indexOf(zone)+1)+' 层':'顶面第 '+(topZones.indexOf(zone)+1)+' 圈'
+export const zoneName=(zone:number)=>zone===edgeZone?'顶缘':sideZones.includes(zone)?'侧面第 '+(sideZones.indexOf(zone)+1)+' 层':'顶面第 '+(topZones.indexOf(zone)+1)+' 圈'
 export const radiusOf=(zone:number)=>1.1-topZones.indexOf(zone)*.18
 export const heightOf=(zone:number)=>.12+sideZones.indexOf(zone)*.242
 // Physical fruit sizes are independent of the chosen ring.
@@ -32,8 +60,8 @@ export function capacity(zone:number,id:number,size:number){
  const r=radiusOf(zone)
  return diameter>=2*r?1:Math.max(1,Math.floor(Math.PI/Math.asin(diameter/(2*r))))
 }
-export type Placement={zone:number,shape?:number,fruit?:number,count?:number}
-export type Selection={side:boolean,shape?:number,fruit?:number}
+export type Placement={zone:number,shape?:number,fruit?:number,count?:number,tint?:number}
+export type Selection={side:boolean,shape?:number,fruit?:number,tint?:number}
 // IDs 0–4 are stored in existing drafts. Positions follow the order in zones.
 export const styleGroups=['全部','经典','贝壳','曲线','复古']
 export const pipingCatalog=[
@@ -47,18 +75,20 @@ export const pipingCatalog=[
 ] as const
 export const styles=pipingCatalog.map(([name])=>name)
 export const available=(zone:number)=>{
+ if(zone===edgeZone)return [0,1,2,5,6,7,9,12,13,14]
  const side=sideZones.indexOf(zone)
  const index=side>=0?side===0?0:side===5?2:1:3+Math.floor(topZones.indexOf(zone)/2)
  return pipingCatalog.flatMap(([, ,mask],i)=>mask[index]==='1'?[i]:[])
 }
-export const placementName=(p:Placement)=>zoneName(p.zone)+' · '+(p.shape!==undefined?styles[p.shape]:fruitNames[p.fruit!]+' × '+p.count)
+export const placementName=(p:Placement)=>zoneName(p.zone)+' · '+(p.shape!==undefined?styles[p.shape]+' · '+items[p.tint??13]:fruitNames[p.fruit!]+' × '+p.count)
 export function place(current:Placement[],selection:Selection,zone:number){
- if(selection.side!==sideZones.includes(zone)||!zones.includes(zone))return current
+ if(!zones.includes(zone)||zone!==edgeZone&&selection.side!==sideZones.includes(zone))return current
+ if(zone===edgeZone&&selection.shape===undefined)return current
  if(selection.shape!==undefined&&!available(zone).includes(selection.shape))return current
  if(selection.fruit!==undefined&&(!fruits.includes(selection.fruit)||selection.side))return current
  const fruit=current.find(p=>p.zone===zone&&p.fruit!==undefined)
  if(selection.shape!==undefined&&fruit)return current
- const next:Placement=selection.shape!==undefined?{zone,shape:selection.shape}:{zone,fruit:selection.fruit,count:fruit&&fruit.fruit===selection.fruit?fruit.count:1}
+ const next:Placement=selection.shape!==undefined?{zone,shape:selection.shape,tint:selection.tint??13}:{zone,fruit:selection.fruit,count:fruit&&fruit.fruit===selection.fruit?fruit.count:1}
  return [...current.filter(p=>p.zone!==zone||selection.fruit!==undefined&&p.shape!==undefined),next]
 }
 export function toggleDecor(current:number[],id:number){
@@ -104,7 +134,7 @@ function load(){
   const normalized:Placement[]=[]
   for(const p of c.placements){
    if(!zones.includes(p.zone))continue
-   if(available(p.zone).includes(p.shape))normalized.push({zone:p.zone,shape:p.shape})
+   if(available(p.zone).includes(p.shape))normalized.push({zone:p.zone,shape:p.shape,tint:pipingTints.has(p.tint)?p.tint:13})
    if(topZones.includes(p.zone)&&fruits.includes(p.fruit)){
     const previous=normalized.find(q=>q.zone===p.zone&&q.fruit!==undefined)
     const count=p.count??(p.slot===undefined?capacity(p.zone,p.fruit,c.size):1+(previous?.count??0))

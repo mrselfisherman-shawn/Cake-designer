@@ -2,7 +2,7 @@ import * as T from 'three'
 import {useLayoutEffect,useMemo} from 'react'
 import gsap from 'gsap'
 import {border,flowerForms} from './flowers'
-import {heightOf,radiusOf,sideZones} from './store'
+import {heightOf,radiusOf,sideZones,edgeZone,edgeOffset,shoulder} from './store'
 
 const tau=Math.PI*2
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -21,8 +21,10 @@ const forms=flowerForms(fluted(),fluted(true).translate(0,-.53,0).rotateX(-Math.
 
 export function pipingModel(zone:number,shape:number){
  const side=sideZones.includes(zone)
- const radius=side?1.245:radiusOf(zone)
- const y=side?heightOf(zone):1.51
+ const edge=zone===edgeZone
+ const radius=edge?shoulder.radius+edgeOffset-.009:side?1.245:radiusOf(zone)
+ const y=edge?shoulder.height+edgeOffset-.009:side?heightOf(zone):1.51
+ const tilt=edge?Math.PI/4:side?Math.PI/2:0
  const count=side?32:Math.max(5,Math.round(radius*28))
  const root=new T.Group()
  const material=new T.MeshStandardMaterial({color:'#fff6e3',roughness:.56,side:T.DoubleSide})
@@ -47,7 +49,7 @@ export function pipingModel(zone:number,shape:number){
    const mesh=add(forms[shape],start,size)
    const d=radius+(side?0:(row-.5)*.135*(rows-1))
    mesh.position.set(d*Math.sin(angle),side?(row-.5)*.135*(rows-1):0,d*Math.cos(angle))
-   mesh.rotation.set(side?Math.PI/2:0,angle,0,'YXZ')
+   mesh.rotation.set(tilt,angle,0,'YXZ')
    if(shape===5&&i%2)mesh.scale.z*=-1
    if(shape===2)mesh.scale.multiplyScalar(1.25)
    if(shape===9||shape===10){
@@ -57,15 +59,16 @@ export function pipingModel(zone:number,shape:number){
      const a=angle+(shape===9?Math.PI/n:0)
      const distance=radius+(side?.025:0)
      bead.position.set(distance*Math.sin(a),shape===10?-.12-j*.066:0,distance*Math.cos(a))
-     bead.rotation.set(side?Math.PI/2:0,a,0,'YXZ')
+     bead.rotation.set(tilt,a,0,'YXZ')
     }
    }
   }
  }
  return {root,pieces,material,y}
 }
-export function Piping({zone,shape}:{zone:number,shape:number}){
+export function Piping({zone,shape,color}:{zone:number,shape:number,color:string}){
  const model=useMemo(()=>pipingModel(zone,shape),[zone,shape])
+ useLayoutEffect(()=>{model.material.color.set(color)},[model,color])
  useLayoutEffect(()=>{
   const tl=gsap.timeline()
   for(const {mesh,start,size,path} of model.pieces){
